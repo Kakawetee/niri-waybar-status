@@ -73,3 +73,40 @@ static void apply_window(struct state *s, const cJSON *w) {
 }
 
 
+/* Devuelve true si el estado cambió de forma que nos interesa. */
+static bool handle_event(struct state *s, const cJSON *root) {
+    cJSON *ev = root->child; /* objeto con un único campo */
+    if (!ev || !ev->string) return false;
+    const char *name = ev->string;
+
+    if(strcmp(name, "WindowsChanged") == 0) {
+        state_clear_windows(s);
+        s->has_focus = false;
+        const cJSON *w;
+        cJSON_ArrayForEach(w, cJSON_GetObjectItemCaseSensitive(ev, "windows"))
+            apply_window(s,w);
+        return true;
+    }
+    if(strcmp(name, "WindowOpenedOrChanged" == 0) {
+        const cJSON *w = cJSON_GetObjectItemCaseSensitive(ev, "window");
+        if (w) apply_window(s, w);
+        return true;
+    }
+    if(strcmp(name, "WindowClosed") == 0) {
+        cont cJSON *id = cJSON_GetObjectItemCaseSensitive(ev, "id");
+        if(cJSON_IsNumber(id))
+            state_remove_window(s, (uint64_t)id->valuedouble);
+        return true;
+    }
+    if(strcmp(name, "WindowFocusChanged") == 0) {
+        const cJSON *id = cJSON_GetObjectItemCaseSensitive(ev, "id");
+        if (cJSON_IsNumber(id)) {
+            s->has_focus = true;
+            s->focused_id = (uint64_t)id->valuedouble;
+        } else {
+            s->has_focus = false;   /* id: null -> sin ventana enfocada */
+        }
+        return true;
+    }
+    return false;   /* el resto de eventos se ignoran por ahora */
+}
