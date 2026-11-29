@@ -10,6 +10,8 @@
 
 #include "state.h"
 
+/* ---------- conexión ---------- */
+
 static int connect_niri(void) {
 
     // NIRI_SOCKET ingurune aldagaia exportatu, Unix socket-aren helbidea eskuratuz
@@ -47,4 +49,27 @@ static int connect_niri(void) {
     return fd;
 
 }
+
+/* ---------- JSON -> estado ---------- */
+
+static void apply_window(struct state *s, const cJSON *w) {
+    // Eskuratu uneko lehioaren balio guztiak
+    const cJSON *id      = cJSON_GetObjectItemCaseSensitive(w, "id");
+    const cJSON *title   = cJSON_GetObjectItemCaseSensitive(w, "title");
+    const cJSON *app_id  = cJSON_GetObjectItemCaseSensitive(w, "app_id");
+    const cJSON *focused = cJSON_GetObjectItemCaseSensitive(w, "is_focused");
+
+    if (!cJSON_IsNumber(id)) return;
+    uint64_t wid = (uint64_t)id->valuedouble;
+
+    state_upsert_window(s, wid,
+            cJSON_IsString(title)  ? title->valuestring : NULL,
+            cJSON_IsString(app_id) ? app_id->valuestring : NULL);
+
+    if (cJSON_IsTrue(focused)) {
+        s->has_focus = true;
+        s->focused_id = wid;
+    }
+}
+
 
