@@ -15,7 +15,15 @@ struct window {
 
 struct state {
     struct window *windows;
+    // cap kapazitatea da, memorian oraintxe kabitzen diren lehioak
+    // len-ekin batera, zeinek esaten duen une horretan zenbat lehio dauden gordeta
+    //
+    // Hasieran cap-en balioa 16 da, len==cap denean realloc() egiten da
     size_t len, cap;
+    // Zergatik has_focus bakarra eta ez bakoitzarentzat bat?
+    //
+    // Jakiteko zeinek duen focus focused_id erabiltzen da, has_focus, berriz, jakiteko
+    // workplace horretan lehio batenbatek focus duen
     bool has_focus;
     uint64_t focused_id;
 };
