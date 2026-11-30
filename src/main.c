@@ -110,3 +110,26 @@ static bool handle_event(struct state *s, const cJSON *root) {
     }
     return false;   /* el resto de eventos se ignoran por ahora */
 }
+
+
+/* ---------- estado -> waybar ---------- */
+
+
+static void print_status(const struct state *s) {
+    const struct window *w = state_focused(s);
+    const char *text = (w && w->title) ? w->title : "";
+
+    /* Dejamos que cJSON construya el JSON: escapa comillas y
+     * caracteres raros del titulo por nosotros. */
+
+    cJSON *out = cJSON_CreateObject();
+    if(!out) return;
+    cJSON_AddStringToObject(out, "text", text);
+    char *str = cJSON_PrintUnformatted(out);
+    if (str) {
+        puts(str);
+        fflush(stdout);
+        free(str);
+    }
+    cJSON_Delete(out);
+}
