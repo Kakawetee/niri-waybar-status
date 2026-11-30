@@ -133,3 +133,32 @@ static void print_status(const struct state *s) {
     }
     cJSON_Delete(out);
 }
+
+
+/* ---------- main ---------- */
+
+
+int main(void) {
+    int fd = connect_niri();
+    if (fd < 0) return 1;
+
+    FILE *f = fdopen(fd, "r");
+    if (!f) { perror("fdopen"); return 1; }
+
+    struct state st;
+    state_init(&st);
+
+    char *line = NULL;
+    size_t cap = 0;
+    while (getline(&line, &cap, f) != -1) {
+        cJSON *root = cJSON_Parse(line);
+        if(!root) continue;
+        if (handle_event(&st, root)) print_status(&st);
+        cJSON_Delete(root);
+    }
+
+    free(line);
+    state_free(&st);
+    fclose(f);
+    return(0);
+}
