@@ -1,4 +1,4 @@
-// GNUko extensioak aktibatzen ditu
+// Activate GNU extensions
 #define _GNU_SOURCE
 #include <cjson/cJSON.h>
 #include <stdio.h>         // fprintf, perror, fdopen, getline, fputs, fflush
@@ -14,24 +14,24 @@
 
 static int connect_niri(void) {
 
-    // NIRI_SOCKET ingurune aldagaia exportatu, Unix socket-aren helbidea eskuratuz
+    // Export environment variable NIRI_SOCKET, to get the address from the Unix socket
     const char *path = getenv("NIRI_SOCKET");
     if (!path) { fprintf(stderr, "NIRI_SOCKET on definido\n"); return -1;}
     
-    // AF_UNIX: Unix domeinuko socket-a
-    // SOCK_STREAM: Byte fluxua, konexiora zuzendua (TCP bezala)
-    // 0: defektuzko protokoloa
+    // AF_UNIX: Unix domain socket 
+    // SOCK_STREAM: Byte sequence, oriented to communication (TCP)
+    // 0: default protocol
     int fd = socket(AF_UNIX, SOCK_STREAM, 0);
 
     // perror(): [ "socket" + ": " + errno + \n ]
     if (fd < 0) { perror("socket"); return -1; }
 
-    // sa_family_t sun family    : Helbide mota, beti AF_UNIX
-    // char        sun_path[108] : Socket-aren fitxategiari helbidea
+    // sa_family_t sun family    : Address type, always AF_UNIX
+    // char        sun_path[108] : Path to Sockets file
     struct sockaddr_un addr = { .sun_family = AF_UNIX }; 
     strncpy(addr.sun_path, path, sizeof(addr.sun_path) - 1);
     
-    // &addr eskuratzeko casting-a egin behar da, horrekin batera, socket-a eta byte kopurua pasatzen zaio
+    // To get &addr a cast is required -> connect(socket, address, byte count)
     if (connect(fd, (struct sockaddr *)&addr, sizeof addr) < 0) {
         // perror(): [ "connect" + ": " + errno + \n ]
         perror("connect"); 
@@ -40,10 +40,9 @@ static int connect_niri(void) {
     }
    
 
-    // \" C lengoaian " karakterea adierazteko erabiltzen da 
+    // In C language, \" is used to write " without closing quotes
     const char *req = "\"EventStream\"\n";
-    // Socketean "EventStream" idatzi, Nirik- ulertzen duen eskaeretako bat da
-    // Honi, {"Ok":"Handled"} 
+    // Write "EventStream" in the socket, that's one of the requests that Niri understands
     if (write(fd, req, strlen(req)) < 0 ) { perror("write"); close(fd); return -1; }
     
     return fd;
