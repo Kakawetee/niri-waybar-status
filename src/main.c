@@ -84,43 +84,50 @@ static void apply_window(struct state *s, const cJSON *w) {
 }
 
 
-
-/* Devuelve true si el estado cambió de forma que nos interesa. */
+// It receives a tree from a line already parsed to guess the event and then handle it
 static bool handle_event(struct state *s, const cJSON *root) {
-    cJSON *ev = root->child; /* objeto con un único campo */
+    cJSON *ev = root->child;
+
     if (!ev || !ev->string) return false;
-    const char *name = ev->string;
+    const char *name = ev->string; // Gets events name
 
     if(strcmp(name, "WindowsChanged") == 0) {
+        // Clears all windows because the state changed
         state_clear_windows(s);
         s->has_focus = false;
+
         const cJSON *w;
+        // cJSON_ArrayForEach is a macro that makes w point to the first then the second and so on
+        // it's like a for structure that checks the list with ->child and ->next
         cJSON_ArrayForEach(w, cJSON_GetObjectItemCaseSensitive(ev, "windows"))
             apply_window(s,w);
         return true;
     }
     if(strcmp(name, "WindowOpenedOrChanged") == 0) {
         const cJSON *w = cJSON_GetObjectItemCaseSensitive(ev, "window");
+        // Update window state
         if (w) apply_window(s, w);
         return true;
     }
     if(strcmp(name, "WindowClosed") == 0) {
         const cJSON *id = cJSON_GetObjectItemCaseSensitive(ev, "id");
+        // Remove window with the id from the Case with "id" label
         if(cJSON_IsNumber(id))
             state_remove_window(s, (uint64_t)id->valuedouble);
         return true;
     }
     if(strcmp(name, "WindowFocusChanged") == 0) {
         const cJSON *id = cJSON_GetObjectItemCaseSensitive(ev, "id");
+        // Updates focus with no need to use apply_window
         if (cJSON_IsNumber(id)) {
             s->has_focus = true;
             s->focused_id = (uint64_t)id->valuedouble;
         } else {
-            s->has_focus = false;   /* id: null -> sin ventana enfocada */
+            s->has_focus = false;   // No window focused
         }
         return true;
     }
-    return false;   /* el resto de eventos se ignoran por ahora */
+    return false; 
 }
 
 
