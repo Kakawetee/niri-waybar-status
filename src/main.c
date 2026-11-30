@@ -10,7 +10,7 @@
 
 #include "state.h"
 
-/* ---------- conexión ---------- */
+/* ---------- connection ---------- */
 
 static int connect_niri(void) {
 
@@ -49,16 +49,28 @@ static int connect_niri(void) {
 
 }
 
-/* ---------- JSON -> estado ---------- */
+/* ---------- JSON -> state ---------- */
 
+// cJSON Node:
+// type: which type of value it has (int, String, object..)
+// string: the name of the key that it's parent has (for example, "title")
+// valuestring: the content, if it's a string
+// valuedouble: the content, if it's a number
+// child: the first child, if it's an object or an array
+// next: the next brother, the children of an object form an array
+
+// const cJSON *w to READ-ONLY
 static void apply_window(struct state *s, const cJSON *w) {
-    // Eskuratu uneko lehioaren balio guztiak
+    // It goes through the children nodes and returns child pointer
+    // which key coincides, 4 calls, 4 nodes
     const cJSON *id      = cJSON_GetObjectItemCaseSensitive(w, "id");
     const cJSON *title   = cJSON_GetObjectItemCaseSensitive(w, "title");
     const cJSON *app_id  = cJSON_GetObjectItemCaseSensitive(w, "app_id");
     const cJSON *focused = cJSON_GetObjectItemCaseSensitive(w, "is_focused");
-
+    
+    // Before reading it, check if type is number (Can aswell use _IsString, _IsTrue..)
     if (!cJSON_IsNumber(id)) return;
+    // Cast to uint64_t for Niri
     uint64_t wid = (uint64_t)id->valuedouble;
 
     state_upsert_window(s, wid,
@@ -70,6 +82,7 @@ static void apply_window(struct state *s, const cJSON *w) {
         s->focused_id = wid;
     }
 }
+
 
 
 /* Devuelve true si el estado cambió de forma que nos interesa. */
