@@ -87,13 +87,13 @@ static bool handle_event(struct state *s, const cJSON *root) {
             apply_window(s,w);
         return true;
     }
-    if(strcmp(name, "WindowOpenedOrChanged" == 0) {
+    if(strcmp(name, "WindowOpenedOrChanged") == 0) {
         const cJSON *w = cJSON_GetObjectItemCaseSensitive(ev, "window");
         if (w) apply_window(s, w);
         return true;
     }
     if(strcmp(name, "WindowClosed") == 0) {
-        cont cJSON *id = cJSON_GetObjectItemCaseSensitive(ev, "id");
+        const cJSON *id = cJSON_GetObjectItemCaseSensitive(ev, "id");
         if(cJSON_IsNumber(id))
             state_remove_window(s, (uint64_t)id->valuedouble);
         return true;

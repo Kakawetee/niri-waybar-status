@@ -10,8 +10,8 @@
 static char *dup_or_null(const char *s) { return s ? strdup(s) : NULL; }
 
 static void window_free(struct window *w) {
-    free(window->title);
-    free(window->app_id);
+    free(w->title);
+    free(w->app_id);
 }
 
 static struct window *find(const struct state *s, uint64_t id) {

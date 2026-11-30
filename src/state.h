@@ -15,7 +15,7 @@ struct window {
 
 struct state {
     struct window *windows;
-    size_t len cap;
+    size_t len, cap;
     bool has_focus;
     uint64_t focused_id;
 };

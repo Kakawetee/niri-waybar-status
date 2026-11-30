@@ -5,8 +5,8 @@ CFLAGS += -Wall -Wextra -std=gnu11 -MMD -MP
 
 
 # cJSON (paso 3). Mientras no lo uses, comenta estas dos líneas.
-# CFLAGS += $(shell pkg-config --cflags libcjson)
-# LDLIBS += $(shell pkg-config --libs libcjson)
+CFLAGS += $(shell pkg-config --cflags libcjson)
+LDLIBS += $(shell pkg-config --libs libcjson)
 
 PREFIX ?= $(HOME)/.local
 BINDIR ?= $(PREFIX)/bin
