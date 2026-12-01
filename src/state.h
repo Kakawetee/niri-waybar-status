@@ -9,8 +9,12 @@
 
 struct window {
     uint64_t id;
-    char *title;    /* NULL izan daiteke */
-    char *app_id;   /* NULL izan daiteke */
+    char *title;        /* NULL izan daiteke */
+    char *app_id;       /* NULL izan daiteke */
+    bool has_workspace;
+    uint64_t workspace_id;
+    bool has_pos;       // If its floating it doesnt have any pos
+    size_t col, row;    // It starts in 1
 };
 
 struct state {
@@ -29,6 +33,7 @@ struct state {
     bool config_failed;     /* <- ConfigFailed */
 };
 
+
 void state_init(struct state *s);
 void state_free(struct state *s);
 void state_clear_windows(struct state *s);
@@ -36,5 +41,10 @@ int  state_upsert_window(struct state *s, uint64_t id,
                         const char *title, const char *app_id);
 void state_remove_window(struct state *s, uint64_t id);
 const struct window *state_focused(const struct state *s);
+
+// Window counter
+struct window *state_find(const struct state *s, uint64_t id);
+bool state_focused_column(const struct state *s, size_t *col, size_t *total);
+
 
 #endif
