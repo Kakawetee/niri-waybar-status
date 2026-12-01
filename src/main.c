@@ -180,7 +180,7 @@ static void print_status(const struct state *s) {
     char pos[32] = "";
     size_t col, total;
     if (state_focused_column(s, &col, &total))
-        snprintf(pos, sizeof(pos); "%zu/%zu", col total);
+        snprintf(pos, sizeof(pos), "%zu/%zu", col, total);
 
     /* The config error has priority above the position */
     const char *text = s->config_failed ? "config error" : pos;
