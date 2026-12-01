@@ -127,6 +127,11 @@ static bool handle_event(struct state *s, const cJSON *root) {
         }
         return true;
     }
+    if(strcmp(name, "ConfigLoaded") == 0) {
+        const cJSON *failed = cJSON_GetObjectItemCaseSensitive(ev, "failed");
+        s->config_failed = cJSON_IsTrue(failed);
+        return true;
+    }
     return false; 
 }
 
