@@ -67,7 +67,7 @@ static void apply_layout(struct window *win, const cJSON *layout) {
     if (cJSON_IsArray(pos) && cJSON_IsNumber(col) && cJSON_IsNumber(row)) {
         win->has_pos = true;
         win->col = (size_t)col->valuedouble;
-        win->col = (size_t)row->valuedouble;
+        win->row = (size_t)row->valuedouble;
     } else {
         win->has_pos = false;   /* null: floating window or without position */
     }
