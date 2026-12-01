@@ -99,7 +99,7 @@ bool state_focused_column(const struct state *s, size_t *col, size_t *total) {
     size_t max = 0;
     // Finds max window to guess queues length
     for (size_t i = 0; i < s->len; i++) {
-        const struct window *w = &s->windows[i]:
+        const struct window *w = &s->windows[i];
         if (w->has_workspace && w->workspace_id == f->workspace_id
             && w->has_pos && w->col > max)
             max = w->col;

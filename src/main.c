@@ -90,6 +90,15 @@ static void apply_window(struct state *s, const cJSON *w) {
     state_upsert_window(s, wid,
             cJSON_IsString(title)  ? title->valuestring : NULL,
             cJSON_IsString(app_id) ? app_id->valuestring : NULL);
+    
+    struct window *win = state_find(s, wid);
+    if (win) {
+        // applies layout to window in case it has a workspace
+        const cJSON *ws = cJSON_GetObjectItemCaseSensitive(w, "workspace_id");
+        win->has_workspace = cJSON_IsNumber(ws);
+        win->workspace_id = win->has_workspace ? (uint64_t)ws->valuedouble : 0;
+        apply_layout(win, cJSON_GetObjectItemCaseSensitive(w, "layout"));
+    }
 
     if (cJSON_IsTrue(focused)) {
         s->has_focus = true;
@@ -146,6 +155,20 @@ static bool handle_event(struct state *s, const cJSON *root) {
         s->config_failed = cJSON_IsTrue(failed);
         return true;
     }
+    if(strcmp(name, "WindowLayoutsChanged") == 0) {
+        const cJSON *changes = cJSON_GetObjectItemCaseSensitive(ev, "changes");
+        const cJSON *pair;
+        // Makes a cJSON for each object in the array
+        cJSON_ArrayForEach(pair, changes) {
+            const cJSON *id     = cJSON_GetArrayItem(pair, 0);
+            const cJSON *layout = cJSON_GetArrayItem(pair, 1);
+            if (!cJSON_IsNumber(id)) continue;
+            // Finds window then applies layout
+            struct window *win = state_find(s, (uint64_t)id->valuedouble);
+            if (win) apply_layout(win, layout);
+        }
+        return true;
+    }
     return false; 
 }
 
@@ -154,20 +177,35 @@ static bool handle_event(struct state *s, const cJSON *root) {
 
 
 static void print_status(const struct state *s) {
+    char pos[32] = "";
+    size_t col, total;
+    if (state_focused_column(s, &col, &total))
+        snprintf(pos, sizeof(pos); "%zu/%zu", col total);
+
+    /* The config error has priority above the position */
+    const char *text = s->config_failed ? "config error" : pos;
+    const char *cls  = s->config_failed ? "error" : "";
+
     cJSON *out = cJSON_CreateObject();
     if(!out) return;
+    cJSON_AddStringToObject(out, "text", text);
+    cJSON_AddStringToObject(out, "class", cls);
 
-    cJSON_AddStringToObject(out, "text", s->config_failed ? "config error" : "");
-    cJSON_AddStringToObject(out, "class", s->config_failed ? "error" : "");
 
     char *str = cJSON_PrintUnformatted(out);
-    if (str) {
+    cJSON_Delete(out);
+    if(!str) return;
+
+    static char *last = NULL;
+    if (!last || strcmp(last,str) != 0) {
         // Prints str and \n thats what ends the String for waybar
         puts(str);
         fflush(stdout);
+        free(last);
+        last = str;
+    } else {
         free(str);
     }
-    cJSON_Delete(out);
 }
 
 
