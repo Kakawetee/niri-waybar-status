@@ -59,6 +59,20 @@ static int connect_niri(void) {
 // child: the first child, if it's an object or an array
 // next: the next brother, the children of an object form an array
 
+static void apply_layout(struct window *win, const cJSON *layout) {
+    const cJSON *pos = cJSON_GetObjectItemCaseSensitive(layout, "pos_in_scrolling_layout");
+    const cJSON *col = cJSON_GetArrayItem(pos, 0);
+    const cJSON *row = cJSON_GetArrayItem(pos, 1);
+
+    if (cJSON_IsArray(pos) && cJSON_IsNumber(col) && cJSON_IsNumber(row)) {
+        win->has_pos = true;
+        win->col = (size_t)col->valuedouble;
+        win->col = (size_t)row->valuedouble;
+    } else {
+        win->has_pos = false;   /* null: floating window or without position */
+    }
+}
+
 // const cJSON *w to READ-ONLY
 static void apply_window(struct state *s, const cJSON *w) {
     // It goes through the children nodes and returns child pointer
