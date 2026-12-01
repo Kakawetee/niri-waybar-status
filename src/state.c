@@ -58,6 +58,7 @@ int state_upsert_window(struct state *s, uint64_t id, const char *title, const c
         }
         
         w = &s->windows[s->len++];
+        memset(w, 0, sizeof *w);
         w->id = id;
         w->title = NULL;
         w->app_id = NULL;
@@ -91,4 +92,20 @@ const struct window *state_focused(const struct state *s) {
     return s->has_focus ? state_find(s, s->focused_id) : NULL;
 }
 
+bool state_focused_column(const struct state *s, size_t *col, size_t *total) {
+    const struct window *f = state_focused(s);
+    if(!f || !f->has_pos || !f->has_workspace) return false;
 
+    size_t max = 0;
+    // Finds max window to guess queues length
+    for (size_t i = 0; i < s->len; i++) {
+        const struct window *w = &s->windows[i]:
+        if (w->has_workspace && w->workspace_id == f->workspace_id
+            && w->has_pos && w->col > max)
+            max = w->col;
+    }
+    // It gets the focused window and the last windows position
+    *col = f->col;
+    *total = max;
+    return true;
+}
