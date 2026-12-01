@@ -26,6 +26,7 @@ struct state {
     // workplace horretan lehio batenbatek focus duen
     bool has_focus;
     uint64_t focused_id;
+    bool config_failed;     /* <- ConfigFailed */
 };
 
 void state_init(struct state *s);
