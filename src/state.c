@@ -16,7 +16,7 @@ static void window_free(struct window *w) {
 }
 
 // It checks all windows in state *s to find the window with the id given as a parameter
-static struct window *find(const struct state *s, uint64_t id) {
+struct window *state_find(const struct state *s, uint64_t id) {
     for (size_t i = 0; i < s->len; i++)
 
         if( s->windows[i].id == id ) return &s->windows[i];
@@ -44,7 +44,7 @@ void state_free(struct state *s) {
 // It saves a new window or updates an existing
 int state_upsert_window(struct state *s, uint64_t id, const char *title, const char *app_id) {
     // Look for the window we want in state *s
-    struct window *w = find(s, id);
+    struct window *w = state_find(s, id);
 
     // If it doesn't exist
     if(!w) {
@@ -75,7 +75,7 @@ int state_upsert_window(struct state *s, uint64_t id, const char *title, const c
 
 // Removes window from state then removes focus
 void state_remove_window(struct state *s, uint64_t id) {
-    struct window *w = find(s, id);
+    struct window *w = state_find(s, id);
 
     if (!w) return;
 
@@ -88,7 +88,7 @@ void state_remove_window(struct state *s, uint64_t id) {
 
 const struct window *state_focused(const struct state *s) {
     // If s->has_focus, return focused window, else return NULL
-    return s->has_focus ? find(s, s->focused_id) : NULL;
+    return s->has_focus ? state_find(s, s->focused_id) : NULL;
 }
 
 
