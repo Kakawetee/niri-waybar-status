@@ -144,7 +144,7 @@ static void print_status(const struct state *s) {
     if(!out) return;
 
     cJSON_AddStringToObject(out, "text", s->config_failed ? "config error" : "");
-    cJSON_AddStringToObject(out, "class", s->config_failed = "error" : "");
+    cJSON_AddStringToObject(out, "class", s->config_failed ? "error" : "");
 
     char *str = cJSON_PrintUnformatted(out);
     if (str) {
