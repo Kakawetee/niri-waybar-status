@@ -140,16 +140,12 @@ static bool handle_event(struct state *s, const cJSON *root) {
 
 
 static void print_status(const struct state *s) {
-    // If a focused window exists and it has a title, use that one, if
-    // not, use an empty string
-    const struct window *w = state_focused(s);
-    const char *text = (w && w->title) ? w->title : "";
-
     cJSON *out = cJSON_CreateObject();
     if(!out) return;
 
-    // Add string text to object out, with "text" label
-    cJSON_AddStringToObject(out, "text", text);
+    cJSON_AddStringToObject(out, "text", s->config_failed ? "config error" : "");
+    cJSON_AddStringToObject(out, "class", s->config_failed = "error" : "");
+
     char *str = cJSON_PrintUnformatted(out);
     if (str) {
         // Prints str and \n thats what ends the String for waybar
