@@ -1,5 +1,8 @@
 // Activate GNU extensions
 #define _GNU_SOURCE
+#include <errno.h>
+#include <signal.h>
+#include <time.h>
 #include <cjson/cJSON.h>
 #include <stdio.h>         // fprintf, perror, fdopen, getline, fputs, fflush
 #include <stdlib.h>        // getenv, free
@@ -9,6 +12,35 @@
 #include <unistd.h>        // write
 
 #include "state.h"
+
+#define RETRY_MAX 8
+
+// Volatile forces compilator to re-read the variable
+// without asuming it won't change
+static volatile sig_atomic_t g_stop = 0;
+static volatile sig_atomic_t g_fd = -1;  // Socket or -1
+
+
+/* ---------- signal handling ---------- */
+
+static void on_signal(int sig) {
+    (void)sig;
+    int saved_errno = errno;
+    g_stop = 1;
+
+    if (g_fd >= 0) shutdown(g_fd, SHUT_RD);
+    errno = saved_errno;
+}
+
+static void install_signals(void) {
+    struct sigaction sa = { .sa_handler = on_signal };
+    sigemptyset(&sa.sa_mask);
+
+    sigaction(SIGINT, &sa, NULL);
+    sigaction(SIGTERM, &sa, NULL);
+    sigaction(SIGHUP, &sa, NULL);
+}
+
 
 /* ---------- connection ---------- */
 
@@ -42,8 +74,9 @@ static int connect_niri(void) {
 
     // In C language, \" is used to write " without closing quotes
     const char *req = "\"EventStream\"\n";
-    // Write "EventStream" in the socket, that's one of the requests that Niri understands
-    if (write(fd, req, strlen(req)) < 0 ) { perror("write"); close(fd); return -1; }
+    // Send "EventStream" to the socket, that's one of the requests that Niri understands
+    // If you send it instead of writing on it it will return error code without killing the process
+    if (send(fd, req, strlen(req), MSG_NOSIGNAL) < 0 ) { perror("send"); close(fd); return -1; }
     
     return fd;
 
