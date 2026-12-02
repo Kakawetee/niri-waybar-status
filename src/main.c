@@ -242,6 +242,29 @@ static void print_status(const struct state *s) {
 }
 
 
+/* ---------- run_stream / sleep ---------- */
+
+/* It reads events until the socket closes or a signal comes */
+static void run_stream(int fd, struct state *st) {
+    FILE *f = fdopen(fd, "r");
+    if (!f) { perror("fdopen"); close(fd); return; }
+
+    g_fd = fd;
+    char *line = NULL;
+    size_t cap = 0;
+    while (!g_stop && getline(&line, &cap, f) != -1) {
+        cJSON *root = cJSON_Parse(line);
+        if (!root) continue;
+        if (handle_event(st, root)) print_status(st);
+        cJSON_Delete(root);
+    }
+    g_fd = -1;
+    free(line);
+    fclose(f);
+}
+
+
+
 /* ---------- main ---------- */
 
 
