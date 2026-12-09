@@ -12,6 +12,7 @@
 #include <unistd.h>        // write
 
 #include "state.h"
+#include "dots.h"
 
 #define RETRY_MAX 8
 
@@ -211,12 +212,18 @@ static bool handle_event(struct state *s, const cJSON *root) {
 
 static void print_status(const struct state *s) {
     char pos[32] = "";
+    char dots[DOTS_BUF_SIZE] = "";
+    const char *shown = pos;
     size_t col, total;
-    if (state_focused_column(s, &col, &total))
+    if (state_focused_column(s, &col, &total)) {
         snprintf(pos, sizeof(pos), "%zu/%zu", col, total);
+        
+        if (build_dots(dots, sizeof(dots), (int)col, (int)total) == 0)
+            shown = dots;
+    }
 
     /* The config error has priority above the position */
-    const char *text = s->config_failed ? "config error" : pos;
+    const char *text = s->config_failed ? "config error" : shown;
     const char *cls  = s->config_failed ? "error" : "";
 
     cJSON *out = cJSON_CreateObject();
