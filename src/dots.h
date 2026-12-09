@@ -5,7 +5,7 @@
 #include <stddef.h>
 
 #define DOT_COLOR_ACTIVE "#cba6f7"
-#define DOT_COLOR_INACTIVE "4a4663"
+#define DOT_COLOR_INACTIVE "#4a4663"
 
 #define DOTS_BUF_SIZE 2048
 
