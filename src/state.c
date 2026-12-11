@@ -109,3 +109,86 @@ bool state_focused_column(const struct state *s, size_t *col, size_t *total) {
     *total = max;
     return true;
 }
+
+/************** Workspaces  **************/ 
+
+void state_clear_workspaces(struct state *s)
+{
+    for (size_t i = 0; i< s->ws_len; i++) free(s->workspaces[i].output);
+    s->ws_len = 0;
+}
+
+
+struct workspace *state_find_workspace(const struct state *s, uint64_t id)
+{
+    for (size_t i = 0; i < s->ws_len; i++) 
+        if(s->workspaces[i].id == id) return &s->workspaces[i];
+    return NULL;
+}
+
+// It saves a new workspace or updates an existing one
+int state_upsert_workspace(struct state *s, uint64_t id, const char *output, bool is_active,
+        bool has_active_window, uint64_t active_window_id)
+{
+    struct workspace *w = state_find_workspace(s, id);
+
+    if(!w) {
+        if (s->ws_len == s->ws_cap) {
+            size_t ncap = s->ws_cap ? s->ws_cap * 2 : 8;
+            struct workspace *n = realloc(s->workspaces, ncap * sizeof *n);
+            if (!n) return -1;
+            s->workspaces = n;
+            s->ws_cap = ncap;
+        }
+
+        w = &s->workspaces[s->ws_len++];
+        memset(w, 0, sizeof *w);
+        w->id = id;
+    }
+
+    char *o = dup_or_null(output);
+    free(w->output);
+    w->output = o;
+    w->is_active = is_active;
+    w->has_active_window = has_active_window;
+    w->active_window_id = active_window_id;
+    return 0;
+}
+
+// Marks a workspace as the visible one of its output (and the rest of that output as hidden)
+void state_activate_workspace(struct state *s, uint64_t id) 
+{
+    struct workspace *a = state_find_workspace(s, id);
+    if (!a) return;
+
+    for (size_t i = 0; i < s->ws_len; i++) {
+        struct workspace *w = &s->workspaces[i];
+        bool same_output = (w->output && a->output) ? strcmp(w->output, a->output) == 0 : (w->output && a->output);
+
+        if (same_output) w->is_active = false;
+    }
+    a->is_active = true;
+}
+
+// Column of the active window of the visible workspace of one output, and how many columns it has
+bool state_output_column(const struct state *s, const char *output, size_t *col, size_t *total) {
+    const struct workspace *ws = NULL;
+    for (size_t i = 0; i < s->ws_len; i++) {
+        const struct workspace *w = &s->workspaces[i];
+        if (w->is_active && w->output && strcmp(w->output, output) == 0) { ws = w; break; }
+    }
+    if (!ws || !ws->has_active_window) return false;
+
+    const struct window *f = state_find(s, ws->active_window_id);
+    if (!f || !f->has_pos || !f->has_workspace || f->workspace_id != ws->id) return false;
+
+    size_t max = 0;
+    for (size_t i = 0; i < s->len; i++) {
+        const struct window *w = &s->windows[i];
+        if (w->has_workspace && w->workspace_id == ws->id && w->has_pos && w->col > max)
+            max = w->col;
+    }
+    *col = f->col;
+    *total = max;
+    return true;
+}
