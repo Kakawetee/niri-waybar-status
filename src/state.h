@@ -18,6 +18,9 @@ struct window {
 };
 
 struct state {
+    struct workspace *workspaces;
+    size_t ws_len, ws_cap;
+
     struct window *windows;
     // cap kapazitatea da, memorian oraintxe kabitzen diren lehioak
     // len-ekin batera, zeinek esaten duen une horretan zenbat lehio dauden gordeta
@@ -33,6 +36,13 @@ struct state {
     bool config_failed;     /* <- ConfigFailed */
 };
 
+struct workspace {
+    uint64_t id;
+    char *output;
+    bool is_active;
+    bool has_active_window;
+    uint64_t active_window_id;
+};
 
 void state_init(struct state *s);
 void state_free(struct state *s);
@@ -44,7 +54,15 @@ const struct window *state_focused(const struct state *s);
 
 // Window counter
 struct window *state_find(const struct state *s, uint64_t id);
-bool state_focused_column(const struct state *s, size_t *col, size_t *total);
+bool   state_focused_column(const struct state *s, size_t *col, size_t *total);
 
+
+// Workspaces / per-output
+void state_clear_workspaces(struct state *s);
+int  state_upsert_workspace(struct state *s, uint64_t id, const char *output, bool is_active,
+        bool has_active_window, uint64_t active_window_id);
+struct workspace *state_find_workspace(const struct state *s, uint64_t id);
+void state_activate_workspace(struct state *s, uint64_t id);
+bool state_output_column(const struct state *s, const char *output, size_t *col, size_t *total);
 
 #endif
