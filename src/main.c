@@ -270,6 +270,15 @@ static void run_stream(int fd, struct state *st) {
     fclose(f);
 }
 
+/* Sleeps for ms, in small portions, to stop execution if a signal arrives. */
+static void sleep_ms(unsigned ms) { 
+    while (ms > 0 && !g_stop) {
+        unsigned step = ms < 100 ? ms : 100;
+        struct timespec ts = { .tv_sec = 0, .tv_nsec = (long)step * 1000000L };
+        nanosleep(&ts, NULL);
+        ms -= step;
+    }
+}
 
 
 /* ---------- main ---------- */
