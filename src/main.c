@@ -285,26 +285,36 @@ static void sleep_ms(unsigned ms) {
 
 
 int main(void) {
-    int fd = connect_niri();
-    if (fd < 0) return 1;
 
-    FILE *f = fdopen(fd, "r");
-    if (!f) { perror("fdopen"); return 1; }
+    install_signals();
 
     struct state st;
     state_init(&st);
 
-    char *line = NULL;
-    size_t cap = 0;
-    while (getline(&line, &cap, f) != -1) {
-        cJSON *root = cJSON_Parse(line);
-        if(!root) continue;
-        if (handle_event(&st, root)) print_status(&st);
-        cJSON_Delete(root);
+    int failures = 0;
+    int rc = 0;
+
+    while(!g_stop) {
+        int fd = connect_niri();
+        if (fd >= 0) {
+            failures = 0;
+            run_stream(fd, &st);
+
+            // Lost connection (or signal): the state is no longer valid
+            // Empty state and refresh output
+            state_free(&st);
+            if(!g_stop) print_status(&st);
+        } else if(++failures >= RETRY_MAX) {
+            fprintf(stderr, "niri-events: no connection after %d tries, exiting..\n", failures);
+            rc = 1;
+            break;
+        }
+
+        // Wait before trying: 0.5 after each, it dups each failure until 8s
+        unsigned delay = 500u * (1u << (failures < 4 ? failures : 4));
+        sleep_ms(delay);
     }
 
-    free(line);
     state_free(&st);
-    fclose(f);
-    return(0);
+    return rc;
 }
