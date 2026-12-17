@@ -1,6 +1,7 @@
 // Activate GNU extensions
 #define _GNU_SOURCE
 #include <errno.h>
+#include <getopt.h>
 #include <signal.h>
 #include <time.h>
 #include <cjson/cJSON.h>
@@ -21,6 +22,7 @@
 static volatile sig_atomic_t g_stop = 0;
 static volatile sig_atomic_t g_fd = -1;  // Socket or -1
 
+static const char *g_output = NULL;
 
 /* ---------- signal handling ---------- */
 
@@ -140,6 +142,20 @@ static void apply_window(struct state *s, const cJSON *w) {
     }
 }
 
+// Workspace: which output it is on, whether it is the visible one and which window is active in it
+static void apply_workspace(struct state *s, const cJSON *w) {
+    const cJSON *id     = cJSON_GetObjectItemCaseSensitive(w, "id");
+    const cJSON *output = cJSON_GetObjectItemCaseSensitive(w, "output");
+    const cJSON *active = cJSON_GetObjectItemCaseSensitive(w, "is_active");
+    const cJSON *awid   = cJSON_GetObjectItemCaseSensitive(w, "active_window_id");
+
+    if (!cJSON_IsNumber(id)) return;
+    state_upsert_workspace(s, (uint64_t)id->valuedouble,
+            cJSON_IsString(output) ? output->valuestring : NULL,
+            cJSON_IsTrue(active),
+            cJSON_IsNumber(awid),
+            cJSON_IsNumber(awid) ? (uint64_t)awid->valuedouble : 0);
+}
 
 // It receives a tree from a line already parsed to guess the event and then handle it
 static bool handle_event(struct state *s, const cJSON *root) {
@@ -257,7 +273,7 @@ static void print_status(const struct state *s) {
 
     /* The config error has priority above the position */
     const char *text = s->config_failed ? "config error" : shown;
-    const char *cls  = s->config_failed ? "error" : (text[0] ? "" : "empty";
+    const char *cls  = s->config_failed ? "error" : (text[0] ? "" : "empty");
 
     cJSON *out = cJSON_CreateObject();
     if(!out) return;
@@ -316,8 +332,30 @@ static void sleep_ms(unsigned ms) {
 
 /* ---------- main ---------- */
 
+static void usage(const char *prog) {
+    fprintf(stderr,
+        "Usage: %s [--output NAME]\n"
+        "  -o, --output NAME   show the position on that monitor (e.g. DP-5, see `niri msg outputs`)\n"
+        "                      without it, it follows the window that has the focus\n"
+        "  -h, --help          show this help\n", prog);
+}
 
-int main(void) {
+int main(int argc, char **argv) {
+
+    static const struct option opts[] = {
+        { "output", required_argument, NULL, 'o' },
+        { "help",   no_argument,       NULL, 'h' },
+        { 0, 0, 0, 0 }
+    };
+    int c;
+    while ((c = getopt_long(argc, argv, "o:h", opts, NULL)) != -1) {
+        switch (c) {
+        case 'o': g_output = optarg; break;
+        case 'h': usage(argv[0]); return 0;
+        default:  usage(argv[0]); return 2;
+        }
+    }
+    if (optind < argc) { usage(argv[0]); return 2; }
 
     install_signals();
 
