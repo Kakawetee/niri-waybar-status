@@ -184,6 +184,34 @@ static bool handle_event(struct state *s, const cJSON *root) {
         }
         return true;
     }
+    
+    if(strcmp(name, "WorkspacesChanged") == 0) {
+        // Full list of workspaces: it replaces the previous one
+        state_clear_workspaces(s);
+        const cJSON *w;
+        cJSON_ArrayForEach(w, cJSON_GetObjectItemCaseSensitive(ev, "workspaces"))
+            apply_workspace(s, w);
+        return true;
+    }
+    if(strcmp(name, "WorkspaceActivated") == 0) {
+        const cJSON *id = cJSON_GetObjectItemCaseSensitive(ev, "id");
+        if (cJSON_IsNumber(id))
+            state_activate_workspace(s, (uint64_t)id->valuedouble);
+        return true;
+    }
+    if(strcmp(name, "WorkspaceActiveWindowChanged") == 0) {
+        const cJSON *wid  = cJSON_GetObjectItemCaseSensitive(ev, "workspace_id");
+        const cJSON *awid = cJSON_GetObjectItemCaseSensitive(ev, "active_window_id");
+        if (cJSON_IsNumber(wid)) {
+            struct workspace *ws = state_find_workspace(s, (uint64_t)wid->valuedouble);
+            if (ws) {
+                ws->has_active_window = cJSON_IsNumber(awid);   // null: no window in it
+                ws->active_window_id  = cJSON_IsNumber(awid) ? (uint64_t)awid->valuedouble : 0;
+            }
+        }
+        return true;
+    }
+
     if(strcmp(name, "ConfigLoaded") == 0) {
         const cJSON *failed = cJSON_GetObjectItemCaseSensitive(ev, "failed");
         s->config_failed = cJSON_IsTrue(failed);
