@@ -243,7 +243,12 @@ static void print_status(const struct state *s) {
     char dots[DOTS_BUF_SIZE] = "";
     const char *shown = pos;
     size_t col, total;
-    if (state_focused_column(s, &col, &total)) {
+
+    // With --output: the active window of that monitor. Without it: the window with the focus
+    bool found = g_output ? state_output_column(s, g_output, &col, &total)
+                          : state_focused_column(s, &col, &total);
+
+    if (found) {
         snprintf(pos, sizeof(pos), "%zu/%zu", col, total);
         
         if (build_dots(dots, sizeof(dots), (int)col, (int)total) == 0)
@@ -252,7 +257,7 @@ static void print_status(const struct state *s) {
 
     /* The config error has priority above the position */
     const char *text = s->config_failed ? "config error" : shown;
-    const char *cls  = s->config_failed ? "error" : "";
+    const char *cls  = s->config_failed ? "error" : (text[0] ? "" : "empty";
 
     cJSON *out = cJSON_CreateObject();
     if(!out) return;
